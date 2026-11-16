@@ -21,6 +21,7 @@ from .views import (
     get_state_nursery_details,
     get_nursery_kml,
     get_species_list,
+    get_species_age_heights,
     dashboard_chart_data
 )
 from .workflow import (
@@ -128,6 +129,7 @@ urlpatterns = [
 
     # SPECIES ROUTE
     path('species/', get_species_list, name='get_species_list'),
+    path('species-age-heights/', get_species_age_heights, name='get_species_age_heights'),
 ]
 
 # Include router URLs

@@ -29,7 +29,9 @@ import FieldProgressPage from "./pages/workflow/FieldProgressPage";
 function App() {
   return (
     // 
-    <BrowserRouter basename="/Harit-SANKALP">
+    <BrowserRouter
+      basename={process.env.NODE_ENV === "production" ? "/Harit-SANKALP" : undefined}
+    >
     
       <ToastProvider>
         <SessionExpiryWatcher />

@@ -248,12 +248,12 @@ const fetchOptions = async (url, signal) => {
   return data;
 };
 
-const fetchChartItems = async (filters, signal) => {
+const fetchChartItems = async (stateId, districtId, speciesId, signal) => {
   const { data } = await api.get("/dashboard-chart-data/", {
     params: {
-      state_id: filters.state || undefined,
-      district_id: filters.district || undefined,
-      species_id: filters.species || undefined,
+      state_id: stateId || undefined,
+      district_id: districtId || undefined,
+      species_id: speciesId || undefined,
     },
     signal,
   });
@@ -320,13 +320,16 @@ function DashboardCharts() {
   const [states, setStates] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [species, setSpecies] = useState([]);
+  const [ageHeights, setAgeHeights] = useState([]);
+  const [isAgeHeightLoading, setIsAgeHeightLoading] = useState(false);
   const [filters, setFilters] = useState({
     state: "",
     district: "",
     species: "",
-    height: "",
+    ageHeight: "",
   });
   const [filterError, setFilterError] = useState("");
+  const [ageHeightError, setAgeHeightError] = useState("");
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -383,23 +386,47 @@ function DashboardCharts() {
   }, [filters.state, t]);
 
   useEffect(() => {
+    if (!filters.species) {
+      setAgeHeights([]);
+      setIsAgeHeightLoading(false);
+      setAgeHeightError("");
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({ species_id: filters.species });
+    if (filters.state) params.set("state_id", filters.state);
+
+    setAgeHeights([]);
+    setIsAgeHeightLoading(true);
+    setAgeHeightError("");
+    fetchOptions(`/species-age-heights/?${params.toString()}`, controller.signal)
+      .then(setAgeHeights)
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error("Unable to load dashboard age and height options:", error);
+        setAgeHeightError(t("booking.connectionError"));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsAgeHeightLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [filters.species, filters.state, t]);
+
+  useEffect(() => {
     const controller = new AbortController();
     let isCurrentRequest = true;
-
-    if (filters.height) {
-      setChartItems([]);
-      setChartError("height");
-      setIsChartLoading(false);
-      return () => {
-        isCurrentRequest = false;
-        controller.abort();
-      };
-    }
 
     setIsChartLoading(true);
     setChartError("");
     setChartItems([]);
-    fetchChartItems(filters, controller.signal)
+    fetchChartItems(
+      filters.state,
+      filters.district,
+      filters.species,
+      controller.signal
+    )
       .then((items) => {
         if (isCurrentRequest) setChartItems(items);
       })
@@ -416,22 +443,24 @@ function DashboardCharts() {
       isCurrentRequest = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters.state, filters.district, filters.species]);
 
   const handleFilterChange = (event) => {
     const { name, value } = event.target;
     setFilters((current) => ({
       ...current,
       [name]: value,
-      ...(name === "state" ? { district: "" } : {}),
+      ...(name === "state" ? { district: "", ageHeight: "" } : {}),
+      ...(name === "species" ? { ageHeight: "" } : {}),
     }));
     setActiveStateData(null);
   };
 
   const resetFilters = () => {
-    setFilters({ state: "", district: "", species: "", height: "" });
+    setFilters({ state: "", district: "", species: "", ageHeight: "" });
     setActiveStateData(null);
     setFilterError("");
+    setAgeHeightError("");
     setChartError("");
   };
 
@@ -554,12 +583,24 @@ function DashboardCharts() {
             </select>
           </label>
           <label className="chart-filter">
-            <span>{t("dashboard.height")}</span>
-            <select name="height" value={filters.height} onChange={handleFilterChange}>
-              <option value="">{t("dashboard.height")}</option>
-              <option value="0-30">0 - 30 cm</option>
-              <option value="31-60">31 - 60 cm</option>
-              <option value="61+">61 cm+</option>
+            <span>{t("dashboard.ageAndHeight")}</span>
+            <select
+              name="ageHeight"
+              value={filters.ageHeight}
+              onChange={handleFilterChange}
+              disabled={!filters.species || isAgeHeightLoading}
+            >
+              <option value="">
+                {isAgeHeightLoading ? t("charts.loading") : t("booking.select")}
+              </option>
+              {ageHeights.map((item) => (
+                <option
+                  key={`${item.age_id}-${item.height_id}`}
+                  value={`${item.age_id}-${item.height_id}`}
+                >
+                  {item.age_name} - {item.height_name}
+                </option>
+              ))}
             </select>
           </label>
           <button type="button" className="chart-filter-reset" onClick={resetFilters}>
@@ -571,12 +612,15 @@ function DashboardCharts() {
       {filterError && (
         <p className="chart-filter-error" role="alert">{filterError}</p>
       )}
+      {ageHeightError && (
+        <p className="chart-filter-error" role="alert">{ageHeightError}</p>
+      )}
       {filters.species && (
         <p className="chart-filter-note">{t("charts.speciesCountNote")}</p>
       )}
       {chartError && (
         <p className="chart-filter-error" role="alert">
-          {chartError === "height" ? t("charts.heightFilterUnavailable") : t("booking.connectionError")}
+          {t("booking.connectionError")}
         </p>
       )}
       {isChartLoading && <p role="status">{t("charts.loading")}</p>}

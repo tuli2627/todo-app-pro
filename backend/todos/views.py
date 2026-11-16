@@ -1013,6 +1013,75 @@ def get_species_list(request):
         return Response({"error": str(e)}, status=500)
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_species_age_heights(request):
+    species_id_value = request.query_params.get('species_id')
+    if not species_id_value:
+        return Response({"error": "species_id parameter is required."}, status=400)
+
+    filter_ids = {}
+    for parameter, value in (
+        ('species_id', species_id_value),
+        ('state_id', request.query_params.get('state_id')),
+    ):
+        if not value:
+            filter_ids[parameter] = None
+            continue
+
+        try:
+            filter_id = int(value)
+        except (TypeError, ValueError):
+            return Response({"error": f"{parameter} must be a positive integer."}, status=400)
+
+        if filter_id <= 0:
+            return Response({"error": f"{parameter} must be a positive integer."}, status=400)
+        filter_ids[parameter] = filter_id
+
+    species_id = filter_ids['species_id']
+    state_id = filter_ids['state_id']
+
+    query = """
+        SELECT DISTINCT
+            sah.SAH_Species_ID,
+            sah.SAH_Age_ID,
+            age.Age_AgeName,
+            sah.SAH_Height_ID,
+            height.LM_Name
+        FROM dbo.T003_SpeciesAgeHeight sah
+        INNER JOIN dbo.M008_MasterAge age ON age.Age_ID = sah.SAH_Age_ID
+        INNER JOIN dbo.M022_List_Master height
+            ON height.LM_Category = 'Species_Height'
+            AND height.LM_Active = 'Y'
+            AND (
+                height.LM_ID = sah.SAH_Height_ID
+                OR TRY_CONVERT(int, height.LM_Code) = sah.SAH_Height_ID
+            )
+        WHERE sah.SAH_Active = 'Y'
+            AND sah.SAH_Species_ID = %s
+            AND (%s IS NULL OR sah.SAH_State_ID = %s)
+        ORDER BY age.Age_AgeName, height.LM_Name
+    """
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(query, [species_id, state_id, state_id])
+            rows = cursor.fetchall()
+
+        return Response([
+            {
+                "species_id": row[0],
+                "age_id": row[1],
+                "age_name": row[2],
+                "height_id": row[3],
+                "height_name": row[4],
+            }
+            for row in rows
+        ])
+    except Exception as e:
+        return Response({"error": str(e)}, status=500)
+
+
 # =========================================================
 # 8. Nursery Registration API View (NEW)
 # =========================================================

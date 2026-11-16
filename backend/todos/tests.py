@@ -21,6 +21,7 @@ from .views import (
     TodoViewSet,
     _get_nursery_kml_source_url,
     dashboard_chart_data,
+    get_species_age_heights,
     get_nursery_kml,
 )
 from .workflow import (
@@ -1389,6 +1390,76 @@ class DashboardChartDataTests(SimpleTestCase):
         booking_records.values.return_value.annotate.assert_called_once_with(
             nursery_count=Count("ab_nursery_id", distinct=True)
         )
+
+
+class SpeciesAgeHeightLookupTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = APIRequestFactory()
+
+    def test_species_id_is_required(self):
+        response = get_species_age_heights(
+            self.factory.get("/api/species-age-heights/")
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["error"], "species_id parameter is required.")
+
+    def test_invalid_species_or_state_id_is_rejected(self):
+        for query in (
+            "?species_id=invalid",
+            "?species_id=3&state_id=invalid",
+            "?species_id=0",
+        ):
+            with self.subTest(query=query):
+                response = get_species_age_heights(
+                    self.factory.get(f"/api/species-age-heights/{query}")
+                )
+
+                self.assertEqual(response.status_code, 400)
+
+    @patch("todos.views.connection")
+    def test_returns_distinct_age_height_pairs_for_species_and_state(self, database_connection):
+        cursor = database_connection.cursor.return_value.__enter__.return_value
+        cursor.fetchall.return_value = [
+            (3, 1, "One year", 7, "30 cm"),
+            (3, 2, "Two years", 8, "60 cm"),
+        ]
+
+        response = get_species_age_heights(
+            self.factory.get(
+                "/api/species-age-heights/?species_id=3&state_id=5"
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data,
+            [
+                {
+                    "species_id": 3,
+                    "age_id": 1,
+                    "age_name": "One year",
+                    "height_id": 7,
+                    "height_name": "30 cm",
+                },
+                {
+                    "species_id": 3,
+                    "age_id": 2,
+                    "age_name": "Two years",
+                    "height_id": 8,
+                    "height_name": "60 cm",
+                },
+            ],
+        )
+        query, parameters = cursor.execute.call_args.args
+        self.assertIn("SELECT DISTINCT", query)
+        self.assertIn("dbo.T003_SpeciesAgeHeight", query)
+        self.assertIn("sah.SAH_Species_ID = %s", query)
+        self.assertIn("sah.SAH_Active = 'Y'", query)
+        self.assertIn("sah.SAH_State_ID = %s", query)
+        self.assertIn("height.LM_ID = sah.SAH_Height_ID", query)
+        self.assertIn("height.LM_Code", query)
+        self.assertEqual(parameters, [3, 5, 5])
 
 
 class WorkflowRecordPaginationTests(TestCase):
