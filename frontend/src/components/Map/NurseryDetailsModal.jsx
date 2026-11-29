@@ -64,27 +64,40 @@ const getCoordinates = (nursery) => {
 };
 
 export const getNurseryPhotoUrl = (nursery) => {
-  const photo =
-    nursery.photo ||
-    nursery.Nursery_PHOTO ||
-    nursery.photo_url ||
-    nursery.photoUrl;
+  const photoCandidates = [
+    nursery.photo,
+    nursery.Nursery_PHOTO,
+    nursery.photo_url,
+    nursery.photoUrl,
+  ];
 
-  if (!photo) return null;
+  for (const candidate of photoCandidates) {
+    if (!candidate) continue;
 
-  const path = String(photo).trim().replace(/\\/g, "/");
-  if (/^https?:\/\//i.test(path) && !/\/media\/Uploads\/NUR\//i.test(path)) {
-    return path;
+    const path = String(candidate).trim().replace(/\\/g, "/");
+    if (!path) continue;
+
+    if (/^https?:\/\//i.test(path)) {
+      return path;
+    }
+
+    const normalizedPath = path.replace(/^~\/?/, "").replace(/^\/+/, "");
+    const uploadsIndex = normalizedPath.toLowerCase().indexOf("uploads/nur/");
+    const photoPath =
+      uploadsIndex >= 0
+        ? normalizedPath.slice(uploadsIndex + "uploads/nur/".length)
+        : normalizedPath.split("/").pop();
+
+    if (photoPath) {
+      const encodedPhotoPath = photoPath
+        .split("/")
+        .map((segment) => encodeURIComponent(segment))
+        .join("/");
+      return `${IMAGE_BASE_URL}${encodedPhotoPath}`;
+    }
   }
 
-  const normalizedPath = path.replace(/^~\/?/, "").replace(/^\/+/, "");
-  const uploadsIndex = normalizedPath.toLowerCase().indexOf("uploads/nur/");
-  const photoPath =
-    uploadsIndex >= 0
-      ? normalizedPath.slice(uploadsIndex + "uploads/nur/".length)
-      : normalizedPath.split("/").pop();
-
-  return photoPath ? `${IMAGE_BASE_URL}${photoPath}` : null;
+  return null;
 };
 
 const getNurseryKmlUrl = (nursery) => {

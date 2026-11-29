@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/Harit-SANKALP/static/css/main.0b421366.css",
-    "main.js": "/Harit-SANKALP/static/js/main.68527dd4.js",
+    "main.js": "/Harit-SANKALP/static/js/main.a8d86534.js",
     "static/media/8_Harit_Sankalp_User_manual_MIS.pdf": "/Harit-SANKALP/static/media/8_Harit_Sankalp_User_manual_MIS.138eac42ae41e5ca020f.pdf",
     "static/media/6_Harit_Sankalp_User_Guide_Mapping_Existing_Nurseries.pdf": "/Harit-SANKALP/static/media/6_Harit_Sankalp_User_Guide_Mapping_Existing_Nurseries.7cb41a5dc9e9dad0cfb0.pdf",
     "static/media/7_Harit_Sankalp_User_Guide_Enable_Location.pdf": "/Harit-SANKALP/static/media/7_Harit_Sankalp_User_Guide_Enable_Location.82ee8b3e654c4277ef47.pdf",
@@ -15,7 +15,10 @@
     "static/media/hero3.jpeg": "/Harit-SANKALP/static/media/hero3.fef7e10a5c0814c45b9d.jpeg",
     "static/media/hero4.jpg": "/Harit-SANKALP/static/media/hero4.cd12bf39a57a85a12b82.jpg",
     "static/media/Banner_4.jpeg": "/Harit-SANKALP/static/media/Banner_4.0cf9e04335a6fdc8fa1d.jpeg",
+    "static/media/hero5.jpg": "/Harit-SANKALP/static/media/hero5.4973bf8b42e8b02ba720.jpg",
     "static/media/Banner_2.jpg": "/Harit-SANKALP/static/media/Banner_2.204b861628d9da5d5657.jpg",
+    "static/media/hero6.jpg": "/Harit-SANKALP/static/media/hero6.979b93efcffd587d6d29.jpg",
+    "static/media/hero7.jpg": "/Harit-SANKALP/static/media/hero7.f71126064e4afdb991f5.jpg",
     "static/media/Banner_5.jpg": "/Harit-SANKALP/static/media/Banner_5.6759fe4e465606619844.jpg",
     "static/media/Banner_1.jpg": "/Harit-SANKALP/static/media/Banner_1.743e94819bc1ac085895.jpg",
     "static/media/Banner_3.jpg": "/Harit-SANKALP/static/media/Banner_3.14a985abb1732c617651.jpg",
@@ -38,10 +41,10 @@
     "static/media/why_5.png": "/Harit-SANKALP/static/media/why_5.dc7b728b5e195ad18b9b.png",
     "index.html": "/Harit-SANKALP/index.html",
     "main.0b421366.css.map": "/Harit-SANKALP/static/css/main.0b421366.css.map",
-    "main.68527dd4.js.map": "/Harit-SANKALP/static/js/main.68527dd4.js.map"
+    "main.a8d86534.js.map": "/Harit-SANKALP/static/js/main.a8d86534.js.map"
   },
   "entrypoints": [
     "static/css/main.0b421366.css",
-    "static/js/main.68527dd4.js"
+    "static/js/main.a8d86534.js"
   ]
 }

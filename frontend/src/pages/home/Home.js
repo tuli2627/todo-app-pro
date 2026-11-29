@@ -522,6 +522,9 @@ import hero1 from "../../assets/images/hero1.jpeg";
 import hero2 from "../../assets/images/hero2.jpg";
 import hero3 from "../../assets/images/hero3.jpeg";
 import hero4 from "../../assets/images/hero4.jpg";
+import hero5 from "../../assets/images/hero5.jpg";
+import hero6 from "../../assets/images/hero6.jpg";
+import hero7 from "../../assets/images/hero7.jpg";
 import why_1 from "../../assets/images/why_1.png";
 import why_2 from "../../assets/images/why_2.png";
 import why_3 from "../../assets/images/why_3.png";
@@ -557,6 +560,8 @@ const slides = [
     descKey: "home.slides.seedToPlantationDescription"
   }
 ];
+
+const featuredNurseryFallbacks = [hero1, hero2, hero4, hero5, hero6, hero7];
 
 const services = [
   {
@@ -597,6 +602,43 @@ const services = [
   }
 ];
 
+function FeaturedNurseryCard({ nursery, fallbackImage, t, navigate }) {
+  const photoUrl = getNurseryPhotoUrl(nursery);
+  const [usingFallback, setUsingFallback] = useState(!photoUrl);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+
+  return (
+    <>
+      {!fallbackFailed ? (
+        <img
+          src={usingFallback ? fallbackImage : photoUrl}
+          alt={nursery.name || t("nursery.nursery")}
+          onError={() => {
+            if (usingFallback) {
+              setFallbackFailed(true);
+            } else {
+              setUsingFallback(true);
+            }
+          }}
+        />
+      ) : (
+        <div className="gallery-card__no-image">
+          {t("nursery.imageUnavailable")}
+        </div>
+      )}
+      <div className="gallery-overlay">
+        <h3>{nursery.name || t("nursery.nursery")}</h3>
+        <p>
+          {[nursery.address || nursery.location, nursery.district, nursery.state].filter(Boolean).join(", ")}
+        </p>
+        <button onClick={() => navigate(`/our-nurseries?nursery=${nursery.id}`)}>
+          {t("home.viewDetails")} →
+        </button>
+      </div>
+    </>
+  );
+}
+
 function Home() {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -617,10 +659,25 @@ function Home() {
       api.get("public-dashboard/summary/")
         .then(({ data }) => { if (currentRequest) setSummary(data); })
         .catch((error) => console.error("Unable to load live home totals:", error));
-      api.get("public-dashboard/nurseries/", { params: { limit: 6 } })
+      api.get("public-dashboard/nurseries/", { params: { limit: 100 } })
         .then(({ data }) => {
           if (currentRequest) {
-            setFeaturedNurseries(Array.isArray(data.results) ? data.results : []);
+            const seenPhotos = new Set();
+            const nurseries = Array.isArray(data.results)
+              ? data.results.filter((nursery) => {
+                  const photoUrl = getNurseryPhotoUrl(nursery);
+                  if (
+                    !nursery.name?.trim() ||
+                    !photoUrl ||
+                    seenPhotos.has(photoUrl)
+                  ) {
+                    return false;
+                  }
+                  seenPhotos.add(photoUrl);
+                  return true;
+                }).slice(0, 6)
+              : [];
+            setFeaturedNurseries(nurseries);
           }
         })
         .catch((error) => console.error("Unable to load featured nurseries:", error));
@@ -855,23 +912,14 @@ function Home() {
         </div>
 
         <div className="gallery-grid">
-          {featuredNurseries.map((nursery) => (
+          {featuredNurseries.map((nursery, index) => (
             <div className="gallery-card" key={nursery.id}>
-              <img
-                src={getNurseryPhotoUrl(nursery) || hero1}
-                alt={nursery.name}
-                onError={(event) => {
-                  event.currentTarget.onerror = null;
-                  event.currentTarget.src = hero1;
-                }}
+              <FeaturedNurseryCard
+                nursery={nursery}
+                fallbackImage={featuredNurseryFallbacks[index]}
+                t={t}
+                navigate={navigate}
               />
-              <div className="gallery-overlay">
-                <h3>{nursery.name}</h3>
-                <p>
-                  {[nursery.address || nursery.location, nursery.district, nursery.state].filter(Boolean).join(", ")}
-                </p>
-                <button onClick={() => navigate(`/our-nurseries?nursery=${nursery.id}`)}>{t('home.viewDetails')} →</button>
-              </div>
             </div>
           ))}
           {featuredNurseries.length === 0 && (

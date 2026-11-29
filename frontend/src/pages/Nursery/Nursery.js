@@ -10,7 +10,6 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../../services/api";
 import SatelliteTileLayer from "../../components/Map/SatelliteTileLayer";
-import { getNurseryPhotoUrl } from "../../components/Map/NurseryDetailsModal";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
@@ -29,6 +28,39 @@ const nurseryMarkerIcon = L.icon({
 });
 
 const DEFAULT_CENTER = [22.9734, 78.6569];
+const NURSERY_IMAGE_BASE_URL =
+  "https://nationalcampa.nic.in/Harit-SANKALP/";
+
+function getNurseryPhotoUrl(nursery, usePhotoProxy = false) {
+  if (usePhotoProxy && nursery.id !== null && nursery.id !== undefined) {
+    return api.getUri({
+      url: `nurseries/${encodeURIComponent(nursery.id)}/photo/`,
+    });
+  }
+
+  const photo =
+    nursery.Nursery_PHOTO ||
+    nursery.nursery_photo ||
+    nursery.photo ||
+    nursery.photo_url ||
+    nursery.photoUrl;
+
+  if (!photo) return null;
+
+  const path = String(photo).trim().replace(/\\/g, "/");
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+
+  const normalizedPath = path.replace(/^~\/?/, "").replace(/^\/+/, "");
+  const encodedPath = normalizedPath
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+
+  return encodedPath
+    ? `${NURSERY_IMAGE_BASE_URL}${encodedPath}`
+    : null;
+}
 
 function NurseryMapCenter({ position }) {
   const map = useMap();
@@ -97,8 +129,9 @@ function NurseryLocation({ nursery }) {
 
 function NurseryCard({ nursery, onOpen, t }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [usePhotoProxy, setUsePhotoProxy] = useState(false);
 
-  const photo = getNurseryPhotoUrl(nursery);
+  const photo = getNurseryPhotoUrl(nursery, usePhotoProxy);
   const address =
     nursery.address || nursery.location || nursery.district || "";
 
@@ -113,7 +146,13 @@ function NurseryCard({ nursery, onOpen, t }) {
           <img
             src={photo}
             alt={nursery.name || "Nursery"}
-            onError={() => setImageFailed(true)}
+            onError={() => {
+              if (!usePhotoProxy && nursery.id !== null && nursery.id !== undefined) {
+                setUsePhotoProxy(true);
+              } else {
+                setImageFailed(true);
+              }
+            }}
           />
         ) : (
           <span className="nursery-live-card__no-image">
@@ -157,6 +196,13 @@ const Nursery = () => {
   const [nextOffset, setNextOffset] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedImageFailed, setSelectedImageFailed] = useState(false);
+  const [selectedImageUsesProxy, setSelectedImageUsesProxy] = useState(false);
+
+  useEffect(() => {
+    setSelectedImageFailed(false);
+    setSelectedImageUsesProxy(false);
+  }, [selectedId]);
 
   // Load state filters from the backend.
   useEffect(() => {
@@ -280,7 +326,7 @@ const Nursery = () => {
   };
 
   const selectedPhoto = selectedNursery
-    ? getNurseryPhotoUrl(selectedNursery)
+    ? getNurseryPhotoUrl(selectedNursery, selectedImageUsesProxy)
     : null;
 
   return (
@@ -329,12 +375,20 @@ const Nursery = () => {
                       </p>
                     </div>
 
-                    {selectedPhoto ? (
+                    {selectedPhoto && !selectedImageFailed ? (
                       <img
                         src={selectedPhoto}
                         alt={selectedNursery.name || "Nursery"}
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
+                        onError={() => {
+                          if (
+                            !selectedImageUsesProxy &&
+                            selectedNursery.id !== null &&
+                            selectedNursery.id !== undefined
+                          ) {
+                            setSelectedImageUsesProxy(true);
+                          } else {
+                            setSelectedImageFailed(true);
+                          }
                         }}
                       />
                     ) : (

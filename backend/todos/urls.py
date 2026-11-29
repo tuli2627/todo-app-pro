@@ -50,6 +50,7 @@ from .chatbot import chatbot_message
 from .public_dashboard import (
     public_dashboard_summary,
     public_nurseries,
+    public_nursery_photo,
     public_progress_dashboard,
 )
 
@@ -114,6 +115,7 @@ urlpatterns = [
     # NEW ROUTE FOR STATE MAP DETAILS
     path('nurseries/state-details/', get_state_nursery_details, name='get_state_nursery_details'),
     path('nurseries/<int:nursery_id>/kml/', get_nursery_kml, name='nursery_kml'),
+    path('nurseries/<int:nursery_id>/photo/', public_nursery_photo, name='nursery_photo'),
     
     # ADVANCE BOOKING ROUTES
     path('advance-booking/', submit_advance_booking, name='submit_advance_booking'),

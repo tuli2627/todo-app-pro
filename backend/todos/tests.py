@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from io import BytesIO
 import json
 from contextlib import nullcontext
@@ -10,12 +12,13 @@ from decimal import Decimal
 from django.db.models import Count
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import QueryDict
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from .serializers import NurseryDetailSerializer
 from .models import FieldProgressReport, SilviculturistAssessment
+from .public_dashboard import public_nursery_photo
 from .views import (
     MapDataView,
     TodoViewSet,
@@ -814,6 +817,43 @@ class NurseryDetailSerializerTests(SimpleTestCase):
         self.assertEqual(serializer.data["longitude"], "78.2")
         self.assertEqual(serializer.data["photo"], "~/Uploads/NUR/nursery.jpg")
         self.assertEqual(serializer.data["kml_url"], "/api/nurseries/878/kml/")
+
+
+class PublicNurseryPhotoTests(SimpleTestCase):
+    @patch("todos.public_dashboard.T007Nursery.objects.filter")
+    def test_serves_nursery_photo_from_database_path(self, filter_nurseries):
+        with TemporaryDirectory() as media_root:
+            photo_path = Path(media_root) / "Uploads" / "NUR" / "nursery.jpg"
+            photo_path.parent.mkdir(parents=True)
+            photo_path.write_bytes(b"test-image")
+            filter_nurseries.return_value.first.return_value = SimpleNamespace(
+                nursery_photo=r"Uploads\NUR\nursery.jpg"
+            )
+
+            with override_settings(MEDIA_ROOT=media_root):
+                response = public_nursery_photo(
+                    APIRequestFactory().get("/api/nurseries/5453/photo/"),
+                    nursery_id=5453,
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Type"], "image/jpeg")
+            body = b"".join(response.streaming_content)
+            response.close()
+            self.assertEqual(body, b"test-image")
+
+    @patch("todos.public_dashboard.T007Nursery.objects.filter")
+    def test_rejects_photo_paths_outside_nursery_uploads(self, filter_nurseries):
+        filter_nurseries.return_value.first.return_value = SimpleNamespace(
+            nursery_photo="Uploads/NUR/../../secret.jpg"
+        )
+
+        response = public_nursery_photo(
+            APIRequestFactory().get("/api/nurseries/5453/photo/"),
+            nursery_id=5453,
+        )
+
+        self.assertEqual(response.status_code, 404)
 
 
 class WorkflowSiteSpeciesTests(TestCase):

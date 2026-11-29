@@ -27,12 +27,18 @@ import FieldProgressPage from "./pages/workflow/FieldProgressPage";
 
 
 function App() {
+
+  if (window.location.pathname === "/") {
+    window.location.replace("/Harit-SANKALP/");
+    return null;
+  }
+  
   return (
     // 
-    <BrowserRouter
-      basename={process.env.NODE_ENV === "production" ? "/Harit-SANKALP" : undefined}
-    >
-    
+    // <BrowserRouter
+    //   basename={process.env.NODE_ENV === "production" ? "/Harit-SANKALP" : undefined}
+    // >
+    <BrowserRouter basename="/Harit-SANKALP">
       <ToastProvider>
         <SessionExpiryWatcher />
         <Layout>

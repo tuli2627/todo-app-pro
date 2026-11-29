@@ -1,5 +1,10 @@
+import mimetypes
+import os
+
+from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q, Sum
+from django.http import FileResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -105,6 +110,69 @@ def public_nurseries(request):
         "next_offset": offset + len(page) if offset + len(page) < count else None,
         "results": results,
     })
+
+
+def _nursery_photo_file_path(raw_path):
+    if not raw_path:
+        return None
+
+    relative_path = str(raw_path).strip().replace("\\", "/").lstrip("/")
+    if relative_path.startswith("~/"):
+        relative_path = relative_path[2:]
+
+    while True:
+        prefix = next(
+            (
+                prefix
+                for prefix in ("media/", "harit-sankalp/")
+                if relative_path.lower().startswith(prefix)
+            ),
+            None,
+        )
+        if prefix is None:
+            break
+        relative_path = relative_path[len(prefix):]
+
+    path_parts = relative_path.split("/")
+    if (
+        len(path_parts) < 3
+        or path_parts[0].lower() != "uploads"
+        or path_parts[1].lower() != "nur"
+        or any(part in {"", ".", ".."} for part in path_parts)
+    ):
+        return None
+
+    media_root = os.path.realpath(settings.MEDIA_ROOT)
+    photo_path = os.path.realpath(os.path.join(media_root, *path_parts))
+    try:
+        common_path = os.path.commonpath((media_root, photo_path))
+    except ValueError:
+        return None
+
+    if os.path.normcase(common_path) != os.path.normcase(media_root):
+        return None
+
+    return photo_path
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def public_nursery_photo(request, nursery_id):
+    nursery = T007Nursery.objects.filter(
+        nursery_id=nursery_id,
+        nursery_active__in=("Y", "1"),
+    ).first()
+    if nursery is None:
+        return Response({"detail": "Nursery not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    photo_path = _nursery_photo_file_path(nursery.nursery_photo)
+    if photo_path is None or not os.path.isfile(photo_path):
+        return Response({"detail": "Nursery photo not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    return FileResponse(
+        open(photo_path, "rb"),
+        content_type=mimetypes.guess_type(photo_path)[0] or "application/octet-stream",
+    )
 
 
 @api_view(["GET"])

@@ -437,6 +437,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import './AdvanceBooking.css';
 import { useToast } from '../../components/common/ToastProvider';
+import api from '../../services/api';
 
 function AdvanceBooking() {
   const { t } = useTranslation();
@@ -464,10 +465,15 @@ function AdvanceBooking() {
   const [divisionList, setDivisionList] = useState([]);
 
   // Fetch states when page loads
+  // useEffect(() => {
+  //   fetch('http://127.0.0.1:8000/api/states/') 
+  //     .then(response => response.json())
+  //     .then(data => setStatesList(data))
+  //     .catch(error => console.error("Error fetching states:", error));
+  // }, []);
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/states/') 
-      .then(response => response.json())
-      .then(data => setStatesList(data))
+    api.get('/states/')
+      .then(response => setStatesList(response.data))
       .catch(error => console.error("Error fetching states:", error));
   }, []);
 
@@ -486,14 +492,18 @@ function AdvanceBooking() {
     if (selectedStateId) {
       try {
         // Fetch Districts
-        const distResponse = await fetch(`http://127.0.0.1:8000/api/districts/?state_id=${selectedStateId}`);
-        const distData = await distResponse.json();
-        setDistrictList(distData);
+        // const distResponse = await fetch(`http://127.0.0.1:8000/api/districts/?state_id=${selectedStateId}`);
+        // const distData = await distResponse.json();
+        // setDistrictList(distData);
+        const distResponse = await api.get(`/districts/?state_id=${selectedStateId}`);
+        setDistrictList(distResponse.data);
 
         // Fetch Circles
-        const circResponse = await fetch(`http://127.0.0.1:8000/api/circles/?state_id=${selectedStateId}`);
-        const circData = await circResponse.json();
-        setCircleList(circData);
+        // const circResponse = await fetch(`http://127.0.0.1:8000/api/circles/?state_id=${selectedStateId}`);
+        // const circData = await circResponse.json();
+        // setCircleList(circData);
+        const circResponse = await api.get(`/circles/?state_id=${selectedStateId}`);
+        setCircleList(circResponse.data);
       } catch (error) {
         console.error("Error fetching districts or circles:", error);
       }
@@ -514,9 +524,11 @@ function AdvanceBooking() {
 
     if (selectedCircleId) {
       try {
-        const response = await fetch(`http://127.0.0.1:8000/api/divisions/?circle_id=${selectedCircleId}`);
-        const data = await response.json();
-        setDivisionList(data);
+        // const response = await fetch(`http://127.0.0.1:8000/api/divisions/?circle_id=${selectedCircleId}`);
+        // const data = await response.json();
+        // setDivisionList(data);
+        const response = await api.get(`/divisions/?circle_id=${selectedCircleId}`);
+        setDivisionList(response.data);
       } catch (error) {
         console.error("Error fetching divisions:", error);
       }
@@ -544,23 +556,37 @@ function AdvanceBooking() {
     }
   };
 
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   try {
+  //     const response = await fetch('http://127.0.0.1:8000/api/advance-booking/', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify(formData)
+  //     });
+  //     if (response.ok) {
+  //       notify(t('booking.success'), 'success');
+  //     } else {
+  //       notify(t('booking.failure'), 'error');
+  //     }
+  //   } catch {
+  //     notify(t('booking.connectionError'), 'error');
+  //   }
+  // };
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const response = await fetch('http://127.0.0.1:8000/api/advance-booking/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      if (response.ok) {
-        notify(t('booking.success'), 'success');
-      } else {
-        notify(t('booking.failure'), 'error');
-      }
-    } catch {
-      notify(t('booking.connectionError'), 'error');
+  e.preventDefault();
+
+  try {
+    const response = await api.post('/advance-booking/', formData);
+
+    if (response.status >= 200 && response.status < 300) {
+      notify(t('booking.success'), 'success');
     }
-  };
+  } catch (error) {
+    console.error("Advance booking error:", error);
+    notify(t('booking.failure'), 'error');
+  }
+};
 
   return (
     <div className="adv-booking-container">
