@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/Harit-SANKALP/static/css/main.0b421366.css",
-    "main.js": "/Harit-SANKALP/static/js/main.a8d86534.js",
+    "main.js": "/Harit-SANKALP/static/js/main.ec4c2fe2.js",
     "static/media/8_Harit_Sankalp_User_manual_MIS.pdf": "/Harit-SANKALP/static/media/8_Harit_Sankalp_User_manual_MIS.138eac42ae41e5ca020f.pdf",
     "static/media/6_Harit_Sankalp_User_Guide_Mapping_Existing_Nurseries.pdf": "/Harit-SANKALP/static/media/6_Harit_Sankalp_User_Guide_Mapping_Existing_Nurseries.7cb41a5dc9e9dad0cfb0.pdf",
     "static/media/7_Harit_Sankalp_User_Guide_Enable_Location.pdf": "/Harit-SANKALP/static/media/7_Harit_Sankalp_User_Guide_Enable_Location.82ee8b3e654c4277ef47.pdf",
@@ -41,10 +41,10 @@
     "static/media/why_5.png": "/Harit-SANKALP/static/media/why_5.dc7b728b5e195ad18b9b.png",
     "index.html": "/Harit-SANKALP/index.html",
     "main.0b421366.css.map": "/Harit-SANKALP/static/css/main.0b421366.css.map",
-    "main.a8d86534.js.map": "/Harit-SANKALP/static/js/main.a8d86534.js.map"
+    "main.ec4c2fe2.js.map": "/Harit-SANKALP/static/js/main.ec4c2fe2.js.map"
   },
   "entrypoints": [
     "static/css/main.0b421366.css",
-    "static/js/main.a8d86534.js"
+    "static/js/main.ec4c2fe2.js"
   ]
 }

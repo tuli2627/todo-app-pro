@@ -518,6 +518,7 @@ import api from "../../services/api";
 import { getNurseryPhotoUrl } from "../../components/Map/NurseryDetailsModal";
 import "./Home.css";
 
+import sankalpLogo from "../../assets/images/sankalp.png";
 import hero1 from "../../assets/images/hero1.jpeg";
 import hero2 from "../../assets/images/hero2.jpg";
 import hero3 from "../../assets/images/hero3.jpeg";
@@ -822,7 +823,7 @@ function Home() {
           {/* LEFT */}
           <div className="why-image">
             <img
-              src="https://nationalcampa.nic.in/Harit-SANKALP/wwwroot/assets/images/Logo/png/sankalp.png"
+              src={sankalpLogo}
               alt="Harit Sankalp"
             />
             <div className="experience-card">
